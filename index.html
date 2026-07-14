@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor de Etiquetas — WMS PRO (10×5 cm)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #111827;
+      --bg-card: #1f2937;
+      --bg-surface: #0d1520;
+      --border: #374151;
+      --text-1: #f9fafb;
+      --text-2: #9ca3af;
+      --text-3: #6b7280;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --radius: 10px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text-1);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-logo {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, #1a1a1a 0%, #333 100%);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .header h1 { font-size: 1.1rem; font-weight: 700; }
+    .header p  { font-size: 0.75rem; color: var(--text-2); margin-top: 1px; }
+    .badge {
+      background: var(--cyan); color: #000;
+      font-size: 0.65rem; font-weight: 800; letter-spacing: 0.5px;
+      padding: 3px 10px; border-radius: 20px; margin-left: 2px;
+    }
+    .wms-badge { margin-left: auto; font-size: 0.7rem; color: var(--text-3); font-weight: 600; letter-spacing: 1px; }
+
+    .workspace { display: flex; gap: 20px; align-items: flex-start; }
+
+    .sidebar {
+      width: 215px; flex-shrink: 0;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .panel-title {
+      font-size: 0.65rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1px;
+      color: var(--text-3); margin-bottom: 10px;
+    }
+
+    .btn {
+      display: block; width: 100%;
+      padding: 8px 12px; border: none; border-radius: 7px;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      transition: filter 0.1s, transform 0.05s;
+      text-align: center; margin-bottom: 6px;
+    }
+    .btn:last-child { margin-bottom: 0; }
+    .btn:hover  { filter: brightness(1.12); }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-cyan    { background: var(--cyan);  color: #000; }
+    .btn-surface { background: var(--bg-surface); color: var(--text-2); border: 1px solid var(--border); }
+    .btn-surface:hover { color: var(--text-1); border-color: #4b5563; }
+    .btn-danger  { background: transparent; color: var(--red); border: 1px solid #7f1d1d; }
+    .btn-danger:hover { background: #7f1d1d22; }
+    .btn-blue    { background: var(--blue); color: #fff; }
+    .btn-print   { background: #1d4ed8; color: #fff; font-size: 0.85rem; padding: 10px 12px; }
+    .btn-green   { background: #065f46; color: #6ee7b7; border: 1px solid #064e3b; }
+    .btn-green:hover { background: #047857; }
+
+    .field { margin-bottom: 8px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label { display: block; font-size: 0.68rem; color: var(--text-3); margin-bottom: 4px; font-weight: 600; }
+    .field input[type="number"],
+    .field input[type="color"],
+    .field select {
+      width: 100%; background: var(--bg-surface);
+      border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text-1); padding: 5px 8px; font-size: 0.78rem; outline: none;
+    }
+    .field input[type="color"] { height: 32px; padding: 2px 4px; cursor: pointer; }
+    .field input:focus, .field select:focus { border-color: var(--cyan); }
+
+    .toggles { display: flex; gap: 4px; }
+    .toggle {
+      flex: 1; padding: 5px 6px;
+      border: 1px solid var(--border); border-radius: 5px;
+      background: var(--bg-surface); color: var(--text-2);
+      cursor: pointer; font-size: 0.8rem; font-weight: 700; text-align: center;
+      transition: all 0.1s;
+    }
+    .toggle:hover { color: var(--text-1); border-color: #4b5563; }
+    .toggle.on { background: var(--cyan); color: #000; border-color: var(--cyan); }
+
+    #text-tools { transition: opacity 0.15s; }
+    #text-tools.disabled { opacity: 0.35; pointer-events: none; }
+
+    /* ── Printer config inputs ── */
+    .printer-field {
+      display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px;
+    }
+    .printer-field label { font-size: 0.65rem; color: var(--text-3); font-weight: 600; }
+    .printer-field input {
+      width: 100%; background: var(--bg-surface);
+      border: 1px solid var(--border); border-radius: 5px;
+      color: var(--text-1); padding: 4px 7px; font-size: 0.78rem; outline: none;
+      font-family: 'Courier New', monospace;
+    }
+    .printer-field input:focus { border-color: var(--cyan); }
+
+    /* ── Canvas area ── */
+    .canvas-area {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; gap: 12px; min-width: 0;
+    }
+
+    .canvas-mat {
+      width: 100%; background: #4b5563;
+      border-radius: var(--radius); padding: 26px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
+    }
+
+    /* THE LABEL — 2:1 ratio (100mm:50mm) */
+    #label {
+      width: 840px; height: 420px;
+      background: #fff; position: relative; overflow: hidden;
+      cursor: crosshair;
+      box-shadow: 0 6px 30px rgba(0,0,0,0.6);
+      border-radius: 2px;
+    }
+    #label.drag-over {
+      outline: 3px dashed var(--cyan);
+      outline-offset: -3px;
+    }
+
+    /* ── Label elements ── */
+    .el { position: absolute; cursor: grab; }
+    .el:active { cursor: grabbing; }
+    .el.sel { outline: 2px dashed #3b82f6; outline-offset: 2px; }
+
+    .el .x-btn {
+      position: absolute; top: -11px; right: -11px;
+      width: 22px; height: 22px; background: var(--red); color: #fff;
+      border-radius: 50%; border: none; font-size: 11px; cursor: pointer;
+      display: none; align-items: center; justify-content: center;
+      z-index: 999; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+    }
+    .el.sel .x-btn { display: flex; }
+
+    .el .rsz {
+      position: absolute; bottom: -6px; right: -6px;
+      width: 14px; height: 14px; background: var(--blue);
+      border-radius: 3px; cursor: se-resize; display: none;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    .el.sel .rsz { display: block; }
+
+    .txt-el {
+      color: #000; white-space: nowrap; outline: none;
+      min-width: 10px; min-height: 12px;
+      font-family: Arial, sans-serif; line-height: 1.2;
+    }
+    .txt-el[contenteditable="true"] { cursor: text; white-space: pre; }
+
+    .img-el {
+      width: 100%; height: 100%; object-fit: contain;
+      display: block; pointer-events: none; user-select: none;
+    }
+
+    /* ── Canvas info ── */
+    .canvas-info {
+      display: flex; align-items: center; gap: 16px;
+      font-size: 0.7rem; color: var(--text-3);
+      width: 100%; max-width: 892px;
+    }
+
+    /* ── Agent status banner ── */
+    .agent-banner {
+      width: 100%; max-width: 892px;
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 0.78rem; display: flex;
+      align-items: center; gap: 10px;
+    }
+    .agent-banner.checking { background: #1f2937; border: 1px solid var(--border); color: var(--text-3); }
+    .agent-banner.online   { background: #064e3b22; border: 1px solid #065f46; color: #6ee7b7; }
+    .agent-banner.offline  { background: #7c2d1222; border: 1px solid #7c2d12; color: #fca5a5; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #6b7280; }
+    .dot.online  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.offline { background: var(--red); }
+    .dot.checking { background: var(--amber); }
+
+    /* ── Instructions ── */
+    .instructions {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 16px;
+      font-size: 0.73rem; color: var(--text-3); line-height: 1.8;
+      width: 100%; max-width: 892px;
+    }
+    .instructions b { color: var(--cyan); font-weight: 600; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #111827; color: var(--text-1);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 20px; font-size: 0.82rem; z-index: 9999;
+      transition: transform 0.25s ease; white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ══════════════════════════════════════════════
+       PRINT STYLES — @media print
+       ══════════════════════════════════════════════ */
+    @media print {
+      @page { size: 100mm 50mm; margin: 0; }
+      body > * { display: none !important; }
+      #print-area {
+        display: block !important;
+        position: fixed !important; top: 0; left: 0;
+        width: 100mm; height: 50mm;
+        overflow: hidden; background: white;
+      }
+      #print-area .el { position: absolute; }
+      #print-area .txt-el { color: #000; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">🏷️</div>
+  <div>
+    <h1>Editor de Etiquetas <span class="badge">10 × 5 cm</span></h1>
+    <p>Editá texto e imágenes — impresión directa en TSC MB240</p>
+  </div>
+  <div class="wms-badge">WMS PRO</div>
+</div>
+
+<div class="workspace">
+
+  <!-- ── Sidebar ── -->
+  <div class="sidebar">
+
+    <div class="panel">
+      <div class="panel-title">Agregar</div>
+      <button class="btn btn-cyan" onclick="addText()">✍️ Texto</button>
+      <button class="btn btn-surface" onclick="pasteImageBtn()">🖼️ Imagen (Ctrl+V)</button>
+    </div>
+
+    <div class="panel" id="text-tools">
+      <div class="panel-title">Texto seleccionado</div>
+      <div class="field">
+        <label>Tamaño (px)</label>
+        <input type="number" id="txt-size" value="32" min="8" max="300" oninput="applyText()">
+      </div>
+      <div class="field">
+        <label>Fuente</label>
+        <select id="txt-font" onchange="applyText()">
+          <option value="Arial, sans-serif">Arial</option>
+          <option value="'Helvetica Neue', Helvetica, sans-serif">Helvetica</option>
+          <option value="Impact, sans-serif">Impact</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Courier New', monospace">Courier New</option>
+          <option value="'Times New Roman', serif">Times New Roman</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Color</label>
+        <input type="color" id="txt-color" value="#000000" oninput="applyText()">
+      </div>
+      <div class="field">
+        <label>Estilo</label>
+        <div class="toggles">
+          <button class="toggle" id="tog-bold"   onclick="toggleBold()">B</button>
+          <button class="toggle" id="tog-italic" onclick="toggleItalic()">I</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Alineación</label>
+        <div class="toggles">
+          <button class="toggle" id="tog-left"   onclick="setAlign('left')">⬅</button>
+          <button class="toggle" id="tog-center" onclick="setAlign('center')">↔</button>
+          <button class="toggle" id="tog-right"  onclick="setAlign('right')">➡</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Acciones</div>
+      <button class="btn btn-surface" onclick="bringFront()">⬆️ Traer al frente</button>
+      <button class="btn btn-surface" onclick="sendBack()">⬇️ Enviar atrás</button>
+      <button class="btn btn-danger"  onclick="deleteSelected()">🗑 Eliminar</button>
+      <button class="btn btn-danger"  onclick="clearAll()" style="margin-top:4px;">🧹 Limpiar todo</button>
+    </div>
+
+    <!-- Printer config -->
+    <div class="panel">
+      <div class="panel-title">Configuración impresora</div>
+      <div class="printer-field">
+        <label>Cola CUPS (lpstat -p)</label>
+        <input type="text" id="cfg-printer" value="TSC_MB240" placeholder="TSC_MB240">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+        <div class="printer-field">
+          <label>Densidad (0-15)</label>
+          <input type="number" id="cfg-density" value="8" min="0" max="15">
+        </div>
+        <div class="printer-field">
+          <label>Velocidad</label>
+          <input type="number" id="cfg-speed" value="4" min="1" max="12">
+        </div>
+        <div class="printer-field">
+          <label>Gap (mm)</label>
+          <input type="number" id="cfg-gap" value="3" min="0" max="10" step="0.5">
+        </div>
+        <div class="printer-field">
+          <label>DPI</label>
+          <input type="number" id="cfg-dpi" value="203">
+        </div>
+      </div>
+      <div style="font-size:0.65rem;color:var(--text-3);margin-top:6px;line-height:1.5;">
+        El nombre de la cola podés verlo corriendo<br>
+        <code style="color:var(--cyan);">lpstat -p</code> en la Terminal.
+      </div>
+    </div>
+
+    <!-- Print buttons -->
+    <div class="panel">
+      <div class="panel-title">Imprimir</div>
+      <button class="btn btn-green" id="btn-tsc" onclick="printTSC()" disabled>
+        ⚡ Imprimir en TSC MB240
+      </button>
+      <button class="btn btn-print" onclick="doPrint()" style="margin-top:6px;">
+        🖨 Diálogo del sistema
+      </button>
+      <button class="btn btn-surface" onclick="printCalibration()" style="margin-top:4px;font-size:0.73rem;">
+        📐 Etiqueta de prueba
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ── Canvas area ── -->
+  <div class="canvas-area">
+
+    <!-- Agent status banner -->
+    <div class="agent-banner checking" id="agent-banner">
+      <div class="dot checking" id="agent-dot"></div>
+      <span id="agent-msg">Verificando print agent en localhost:7777...</span>
+      <button onclick="checkAgent()" style="margin-left:auto;background:none;border:none;color:inherit;cursor:pointer;font-size:0.8rem;">↻</button>
+    </div>
+
+    <div class="canvas-mat">
+      <div id="label"></div>
+    </div>
+
+    <div class="canvas-info">
+      <span>📐 100 × 50 mm</span>
+      <span>· Doble clic en texto para editar</span>
+      <span>· Arrastrá para mover</span>
+      <span>· Punto azul = redimensionar</span>
+      <span>· Flechas = mover 1px</span>
+    </div>
+
+    <div class="instructions">
+      <b>✍️ Texto:</b> "Texto" → aparece en el centro. Doble clic para editar, Enter para confirmar. <b>Ctrl+V</b> pega texto del portapapeles.<br>
+      <b>🖼️ Imagen:</b> <b>Ctrl+V</b> pega imagen, o arrastrá un archivo al canvas. El resize mantiene proporción (Shift = libre).<br>
+      <b>📋 Duplicar:</b> Seleccioná un elemento y presioná <b>Ctrl+D</b>.<br>
+      <b>⚡ Imprimir en TSC:</b> Envío directo vía TSPL — incluye texto e imágenes. Requiere el print-agent (<code style="color:var(--cyan);">print-agent/install.sh</code>).<br>
+      <b>🖨 Diálogo del sistema:</b> Abre el diálogo de impresión — seleccioná TSC MB240 y configurá el papel en 100×50mm.
+    </div>
+
+  </div>
+</div>
+
+<div id="print-area" style="display:none;"></div>
+<div id="toast"></div>
+
+<script>
+  // ════════════════════════════════════════════════
+  //  Constants
+  // ════════════════════════════════════════════════
+  const CANVAS_W  = 840, CANVAS_H = 420   // screen px (2:1 = 100:50mm)
+  const LABEL_W   = 100, LABEL_H  = 50    // mm
+  const AGENT_URL = 'http://localhost:7777'
+
+  const label     = document.getElementById('label')
+  const printArea = document.getElementById('print-area')
+
+  let selEl  = null
+  let zTop   = 10
+  let agentOnline = false
+
+  // ════════════════════════════════════════════════
+  //  Toast
+  // ════════════════════════════════════════════════
+  let toastTimer
+  function toast(msg, ms = 2800) {
+    const t = document.getElementById('toast')
+    t.textContent = msg
+    t.classList.add('show')
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => t.classList.remove('show'), ms)
+  }
+
+  // ════════════════════════════════════════════════
+  //  Agent status
+  // ════════════════════════════════════════════════
+  async function checkAgent() {
+    const banner = document.getElementById('agent-banner')
+    const dot    = document.getElementById('agent-dot')
+    const msg    = document.getElementById('agent-msg')
+    const btn    = document.getElementById('btn-tsc')
+
+    banner.className = 'agent-banner checking'
+    dot.className = 'dot checking'
+    msg.textContent = 'Verificando print agent...'
+
+    try {
+      const r = await fetch(`${AGENT_URL}/status`, {
+        signal: AbortSignal.timeout ? AbortSignal.timeout(2000) : undefined
+      })
+      if (r.ok) {
+        const j = await r.json()
+        agentOnline = true
+        banner.className = 'agent-banner online'
+        dot.className = 'dot online'
+        msg.textContent = `Print agent v${j.version || '?'} conectado en localhost:7777`
+        btn.disabled = false
+
+        // Try to get printers
+        try {
+          const rp = await fetch(`${AGENT_URL}/printers`, { signal: AbortSignal.timeout(2000) })
+          const jp = await rp.json()
+          if (jp.printers?.length) {
+            const printerInput = document.getElementById('cfg-printer')
+            // If TSC_MB240 is detected, set it. Otherwise show detected ones.
+            const tsc = jp.printers.find(p => p.toLowerCase().includes('tsc') || p.toLowerCase().includes('mb240'))
+            if (tsc) printerInput.value = tsc
+            msg.textContent += ` · Impresoras: ${jp.printers.join(', ')}`
+          }
+        } catch {}
+        return
+      }
+    } catch {}
+
+    agentOnline = false
+    banner.className = 'agent-banner offline'
+    dot.className = 'dot offline'
+    msg.textContent = 'Print agent offline — ejecutá print-agent/install.sh para instalarlo'
+    btn.disabled = true
+  }
+
+  // ════════════════════════════════════════════════
+  //  Printer config helper
+  // ════════════════════════════════════════════════
+  function getCfg() {
+    // anchoMm/altoMm fijos: este editor es siempre para etiquetas 100×50mm
+    return {
+      printer:  document.getElementById('cfg-printer').value.trim() || 'TSC_MB240',
+      anchoMm:  LABEL_W,
+      altoMm:   LABEL_H,
+      gapMm:    parseFloat(document.getElementById('cfg-gap').value)    || 3,
+      densidad: parseInt(document.getElementById('cfg-density').value)  || 8,
+      velocidad:parseInt(document.getElementById('cfg-speed').value)    || 4,
+      dpi:      parseInt(document.getElementById('cfg-dpi').value)      || 203,
+    }
+  }
+
+  // ════════════════════════════════════════════════
+  //  Print actions
+  // ════════════════════════════════════════════════
+  // ════════════════════════════════════════════════
+  //  TSPL bitmap conversion (browser → 1-bit binary → base64)
+  // ════════════════════════════════════════════════
+  async function convertImageToTsplBitmap(imgEl, cfg) {
+    // imgEl: the <img> DOM element inside a .el[data-type=image]
+    // Returns { base64, widthBytes, heightDots } or null on failure
+    const dpmm = (cfg.dpi || 203) / 25.4
+    const W_label = Math.round(cfg.anchoMm * dpmm)   // dots across label
+    const H_label = Math.round(cfg.altoMm  * dpmm)   // dots tall label
+
+    const container = imgEl.closest('.el')
+    const elW = parseFloat(container.style.width)  || 100
+    const elH = parseFloat(container.style.height) || 100
+    const elX = parseFloat(container.style.left)   || 0
+    const elY = parseFloat(container.style.top)    || 0
+
+    // Scale canvas pixels → dots
+    const eSX = W_label / CANVAS_W
+    const eSY = H_label / CANVAS_H
+
+    const targetW = Math.max(1, Math.round(elW * eSX))
+    const targetH = Math.max(1, Math.round(elH * eSY))
+
+    // Draw image on offscreen canvas at target dot resolution
+    const cv = document.createElement('canvas')
+    cv.width  = targetW
+    cv.height = targetH
+    const ctx = cv.getContext('2d')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, targetW, targetH)
+    ctx.drawImage(imgEl, 0, 0, targetW, targetH)
+
+    const imageData = ctx.getImageData(0, 0, targetW, targetH)
+    const pixels    = imageData.data    // RGBA, 4 bytes per pixel
+
+    // TSPL BITMAP: 1 bit per dot, MSB first, 1 = black
+    const widthBytes = Math.ceil(targetW / 8)
+    const totalBytes = widthBytes * targetH
+    const bmp = new Uint8Array(totalBytes)
+
+    for (let row = 0; row < targetH; row++) {
+      for (let byteIdx = 0; byteIdx < widthBytes; byteIdx++) {
+        let byte = 0
+        for (let bit = 0; bit < 8; bit++) {
+          const col = byteIdx * 8 + bit
+          if (col >= targetW) break
+          const pxIdx = (row * targetW + col) * 4
+          const r = pixels[pxIdx], g = pixels[pxIdx + 1], b = pixels[pxIdx + 2]
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b
+          if (gray < 128) byte |= (0x80 >> bit)  // dark pixel = black dot
+        }
+        bmp[row * widthBytes + byteIdx] = byte
+      }
+    }
+
+    // Encode to base64 (en chunks para imágenes grandes)
+    let binary = ''
+    const chunkSize = 8192
+    for (let i = 0; i < bmp.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bmp.subarray(i, i + chunkSize))
+    }
+    const base64 = btoa(binary)
+
+    console.log(`[WMS Bitmap] ${targetW}×${targetH}px → ${widthBytes} bytes/línea, ${bmp.length} bytes total, base64: ${base64.length} chars`)
+    return { base64, widthBytes, heightDots: targetH, x: elX, y: elY }
+  }
+
+  async function printTSC() {
+    const elements = label.querySelectorAll('.el')
+    if (!elements.length) { toast('⚠️ Agregá contenido primero'); return }
+
+    const cfg = getCfg()
+
+    // Recolectar elementos del canvas
+    const elementos = []
+    const imagePromises = []
+
+    elements.forEach(el => {
+      const x = parseFloat(el.style.left) || 0
+      const y = parseFloat(el.style.top)  || 0
+      if (el.dataset.type === 'text') {
+        const span = el.querySelector('.txt-el')
+        const text = (span.textContent || '').trim()
+        if (!text) return
+        elementos.push({
+          kind: 'text', text, x, y,
+          fontSize: parseFloat(span.style.fontSize) || 32,
+        })
+      } else if (el.dataset.type === 'image') {
+        const imgEl = el.querySelector('img')
+        if (imgEl) {
+          imagePromises.push(
+            convertImageToTsplBitmap(imgEl, cfg).then(bmp => {
+              if (bmp) elementos.push({ kind: 'image', ...bmp })
+            }).catch(e => console.warn('Error convirtiendo imagen:', e))
+          )
+        }
+      }
+    })
+
+    // Wait for all image conversions
+    if (imagePromises.length > 0) {
+      document.getElementById('btn-tsc').textContent = '⏳ Procesando imágenes...'
+      await Promise.all(imagePromises)
+    }
+
+    if (elementos.length === 0) {
+      toast('⚠️ No hay contenido para imprimir'); return
+    }
+
+    document.getElementById('btn-tsc').textContent = '⏳ Enviando...'
+    try {
+      const res = await fetch(`${AGENT_URL}/print`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          labels: [{ tipo: 'editor', data: { elementos } }],
+          copies: 1,
+          cfg: { ...cfg, anchoMm: 100, altoMm: 50 },
+        }),
+      })
+      const json = await res.json()
+      if (json.ok) {
+        toast('✅ Etiqueta enviada a la TSC MB240', 3500)
+      } else {
+        toast('❌ Error: ' + json.error, 5000)
+        console.error('[WMS Editor] Error del agente:', json.error)
+      }
+    } catch (e) {
+      toast('❌ No se pudo conectar al agente — ¿está corriendo?', 4000)
+      console.error('[WMS Editor] Fetch error:', e)
+      checkAgent()
+    } finally {
+      document.getElementById('btn-tsc').textContent = '⚡ Imprimir en TSC MB240'
+    }
+  }
+
+  async function printCalibration() {
+    if (!agentOnline) { toast('❌ Agente offline'); return }
+    const cfg = getCfg()
+    try {
+      const res = await fetch(`${AGENT_URL}/print`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          labels: [{ tipo: 'calibracion', data: {} }],
+          copies: 1,
+          cfg: { ...cfg, anchoMm: LABEL_W, altoMm: LABEL_H },
+        }),
+      })
+      const j = await res.json()
+      if (j.ok) toast('📐 Etiqueta de calibración enviada — ajustá los offsets si está corrida', 4000)
+      else      toast('❌ ' + j.error, 4000)
+    } catch { toast('❌ No se pudo conectar al agente', 4000) }
+  }
+
+  // window.print() — browser dialog, supports images
+  function doPrint() {
+    const elements = label.querySelectorAll('.el')
+    if (!elements.length) { toast('⚠️ Agregá contenido primero'); return }
+
+    const sx = LABEL_W / CANVAS_W   // mm per px X
+    const sy = LABEL_H / CANVAS_H   // mm per px Y
+
+    printArea.innerHTML = ''
+
+    elements.forEach(el => {
+      const clone = el.cloneNode(true)
+      clone.querySelector('.x-btn')?.remove()
+      clone.querySelector('.rsz')?.remove()
+      clone.classList.remove('sel')
+
+      const left = parseFloat(el.style.left) * sx
+      const top  = parseFloat(el.style.top)  * sy
+      clone.style.left = left.toFixed(2) + 'mm'
+      clone.style.top  = top.toFixed(2)  + 'mm'
+
+      if (el.dataset.type === 'text') {
+        const spanOrig  = el.querySelector('.txt-el')
+        const spanClone = clone.querySelector('.txt-el')
+        const origPx    = parseFloat(spanOrig.style.fontSize) || 32
+        spanClone.style.fontSize     = (origPx * sx).toFixed(2) + 'mm'
+        spanClone.contentEditable    = 'false'
+        spanClone.style.whiteSpace   = spanOrig.style.whiteSpace || 'nowrap'
+      } else if (el.dataset.type === 'image') {
+        const ratio = parseFloat(el.dataset.ratio)
+        let pW = parseFloat(el.style.width)  * sx
+        let pH = parseFloat(el.style.height) * sy
+        // Recalcular altura desde el ratio real para garantizar proporción
+        if (ratio && ratio > 0) pH = pW / ratio
+        clone.style.width  = pW.toFixed(2) + 'mm'
+        clone.style.height = pH.toFixed(2) + 'mm'
+        const imgClone = clone.querySelector('img')
+        if (imgClone) imgClone.style.objectFit = 'fill'
+      }
+
+      printArea.appendChild(clone)
+    })
+
+    window.print()
+  }
+
+  // ════════════════════════════════════════════════
+  //  Create text element
+  // ════════════════════════════════════════════════
+  function addText(txt = 'Texto', x = null, y = null, fs = 32) {
+    const wrap = document.createElement('div')
+    wrap.className = 'el'
+    wrap.dataset.type = 'text'
+    wrap.style.cssText = `
+      left: ${x !== null ? x : Math.round(CANVAS_W/2 - 60)}px;
+      top:  ${y !== null ? y : Math.round(CANVAS_H/2 - fs/2)}px;
+      z-index: ${++zTop};
+    `
+
+    const span = document.createElement('div')
+    span.className = 'txt-el'
+    span.contentEditable = 'false'
+    span.textContent = txt
+    span.style.cssText = `font-size:${fs}px; font-family:Arial,sans-serif; color:#000; white-space:nowrap;`
+
+    const xBtn = makeXBtn(wrap)
+    const rsz  = makeRsz(wrap)
+
+    wrap.appendChild(span)
+    wrap.appendChild(xBtn)
+    wrap.appendChild(rsz)
+
+    bindDrag(wrap, span)
+    bindResize(wrap, rsz)
+    bindSelect(wrap)
+
+    span.addEventListener('dblclick', e => { e.stopPropagation(); startEditing(span) })
+    span.addEventListener('blur', () => stopEditing(span))
+    span.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); span.blur() }
+      e.stopPropagation()
+    })
+
+    label.appendChild(wrap)
+    selectEl(wrap)
+    return wrap
+  }
+
+  // ════════════════════════════════════════════════
+  //  Create image element
+  // ════════════════════════════════════════════════
+  function addImage(src, x = null, y = null, w = 200, h = 100, ratio = null) {
+    const wrap = document.createElement('div')
+    wrap.className = 'el'
+    wrap.dataset.type = 'image'
+    if (ratio) wrap.dataset.ratio = ratio
+    wrap.style.cssText = `
+      left: ${x !== null ? x : Math.round(CANVAS_W/2 - w/2)}px;
+      top:  ${y !== null ? y : Math.round(CANVAS_H/2 - h/2)}px;
+      width: ${w}px; height: ${h}px;
+      z-index: ${++zTop};
+    `
+
+    const img = document.createElement('img')
+    img.className = 'img-el'
+    img.src = src
+    img.draggable = false
+    // Store natural aspect ratio once loaded (if not already known)
+    if (!ratio) {
+      img.onload = () => {
+        if (img.naturalWidth && img.naturalHeight) {
+          wrap.dataset.ratio = img.naturalWidth / img.naturalHeight
+        }
+      }
+    }
+
+    const xBtn = makeXBtn(wrap)
+    const rsz  = makeRsz(wrap)
+
+    wrap.appendChild(img)
+    wrap.appendChild(xBtn)
+    wrap.appendChild(rsz)
+
+    bindDrag(wrap, null)
+    bindResize(wrap, rsz)
+    bindSelect(wrap)
+
+    label.appendChild(wrap)
+    selectEl(wrap)
+  }
+
+  // ════════════════════════════════════════════════
+  //  Element helpers
+  // ════════════════════════════════════════════════
+  function makeXBtn(wrap) {
+    const btn = document.createElement('button')
+    btn.className = 'x-btn'
+    btn.textContent = '✕'
+    btn.addEventListener('mousedown', e => e.stopPropagation())
+    btn.addEventListener('click', e => { e.stopPropagation(); wrap.remove(); deselect() })
+    return btn
+  }
+
+  function makeRsz(wrap) {
+    const r = document.createElement('div')
+    r.className = 'rsz'
+    return r
+  }
+
+  // ════════════════════════════════════════════════
+  //  Selection
+  // ════════════════════════════════════════════════
+  function selectEl(el) {
+    deselect()
+    selEl = el
+    el.classList.add('sel')
+
+    const tools = document.getElementById('text-tools')
+    if (el.dataset.type === 'text') {
+      tools.classList.remove('disabled')
+      const span = el.querySelector('.txt-el')
+      document.getElementById('txt-size').value  = parseInt(span.style.fontSize) || 32
+      document.getElementById('txt-color').value = rgbToHex(span.style.color) || '#000000'
+      document.getElementById('txt-font').value  = span.style.fontFamily || 'Arial, sans-serif'
+      const bold   = span.style.fontWeight === 'bold' || parseInt(span.style.fontWeight) >= 700
+      const italic = span.style.fontStyle === 'italic'
+      document.getElementById('tog-bold').classList.toggle('on', bold)
+      document.getElementById('tog-italic').classList.toggle('on', italic)
+      const align = span.style.textAlign || 'left'
+      ;['left','center','right'].forEach(a =>
+        document.getElementById('tog-'+a).classList.toggle('on', a === align))
+    } else {
+      tools.classList.add('disabled')
+    }
+  }
+
+  function deselect() {
+    if (selEl) {
+      selEl.classList.remove('sel')
+      const span = selEl?.querySelector('.txt-el')
+      if (span && span.contentEditable === 'true') stopEditing(span)
+    }
+    selEl = null
+    document.getElementById('text-tools').classList.add('disabled')
+  }
+
+  function bindSelect(wrap) {
+    wrap.addEventListener('mousedown', e => {
+      if (e.target.classList.contains('rsz') || e.target.classList.contains('x-btn')) return
+      selectEl(wrap)
+    })
+  }
+
+  label.addEventListener('mousedown', e => { if (e.target === label) deselect() })
+
+  // ════════════════════════════════════════════════
+  //  Text editing
+  // ════════════════════════════════════════════════
+  function startEditing(span) {
+    span.contentEditable = 'true'
+    span.style.whiteSpace = 'pre'
+    span.focus()
+    const range = document.createRange()
+    range.selectNodeContents(span)
+    const sel = window.getSelection()
+    sel.removeAllRanges(); sel.addRange(range)
+  }
+
+  function stopEditing(span) {
+    span.contentEditable = 'false'
+    if (!span.textContent.trim()) span.textContent = 'Texto'
+    if (!['center','right'].includes(span.style.textAlign)) span.style.whiteSpace = 'nowrap'
+  }
+
+  // ════════════════════════════════════════════════
+  //  Text style controls
+  // ════════════════════════════════════════════════
+  function applyText() {
+    if (!selEl || selEl.dataset.type !== 'text') return
+    const span = selEl.querySelector('.txt-el')
+    span.style.fontSize   = document.getElementById('txt-size').value + 'px'
+    span.style.color      = document.getElementById('txt-color').value
+    span.style.fontFamily = document.getElementById('txt-font').value
+  }
+
+  function toggleBold() {
+    if (!selEl || selEl.dataset.type !== 'text') return
+    const span = selEl.querySelector('.txt-el')
+    const isBold = span.style.fontWeight === 'bold' || parseInt(span.style.fontWeight) >= 700
+    span.style.fontWeight = isBold ? 'normal' : 'bold'
+    document.getElementById('tog-bold').classList.toggle('on', !isBold)
+  }
+
+  function toggleItalic() {
+    if (!selEl || selEl.dataset.type !== 'text') return
+    const span = selEl.querySelector('.txt-el')
+    const isItalic = span.style.fontStyle === 'italic'
+    span.style.fontStyle = isItalic ? 'normal' : 'italic'
+    document.getElementById('tog-italic').classList.toggle('on', !isItalic)
+  }
+
+  function setAlign(align) {
+    if (!selEl || selEl.dataset.type !== 'text') return
+    const span = selEl.querySelector('.txt-el')
+    span.style.textAlign = align
+    if (align !== 'left') span.style.whiteSpace = 'normal'
+    ;['left','center','right'].forEach(a =>
+      document.getElementById('tog-'+a).classList.toggle('on', a === align))
+  }
+
+  // ════════════════════════════════════════════════
+  //  Drag
+  // ════════════════════════════════════════════════
+  function bindDrag(wrap, spanEl) {
+    let dragging = false, ox, oy, sl, st
+
+    wrap.addEventListener('mousedown', e => {
+      if (e.target.classList.contains('rsz') || e.target.classList.contains('x-btn')) return
+      if (spanEl && spanEl.contentEditable === 'true') return
+      dragging = true
+      ox = e.clientX; oy = e.clientY
+      sl = parseInt(wrap.style.left) || 0
+      st = parseInt(wrap.style.top)  || 0
+      wrap.style.zIndex = ++zTop
+      e.preventDefault()
+    })
+
+    document.addEventListener('mousemove', e => {
+      if (!dragging) return
+      const nl = Math.max(0, Math.min(CANVAS_W - 10, sl + e.clientX - ox))
+      const nt = Math.max(0, Math.min(CANVAS_H - 10, st + e.clientY - oy))
+      wrap.style.left = nl + 'px'
+      wrap.style.top  = nt + 'px'
+    })
+
+    document.addEventListener('mouseup', () => { dragging = false })
+  }
+
+  // ════════════════════════════════════════════════
+  //  Resize
+  // ════════════════════════════════════════════════
+  function bindResize(wrap, handle) {
+    let resizing = false, ox, oy, sw, sh
+
+    handle.addEventListener('mousedown', e => {
+      e.stopPropagation()
+      resizing = true
+      ox = e.clientX; oy = e.clientY
+      sw = wrap.offsetWidth; sh = wrap.offsetHeight
+      e.preventDefault()
+    })
+
+    document.addEventListener('mousemove', e => {
+      if (!resizing) return
+      const dw = e.clientX - ox
+      const dh = e.clientY - oy
+      const ratio = parseFloat(wrap.dataset.ratio)
+      // Images: bloquear proporción (Shift para libre)
+      if (wrap.dataset.type === 'image' && ratio && !e.shiftKey) {
+        const newW = Math.max(20, sw + dw)
+        const newH = newW / ratio
+        wrap.style.width  = newW + 'px'
+        wrap.style.height = Math.max(8, newH) + 'px'
+      } else {
+        wrap.style.width  = Math.max(20, sw + dw) + 'px'
+        wrap.style.height = Math.max(12, sh + dh) + 'px'
+      }
+    })
+
+    document.addEventListener('mouseup', () => { resizing = false })
+  }
+
+  // ════════════════════════════════════════════════
+  //  Actions
+  // ════════════════════════════════════════════════
+  function deleteSelected() {
+    if (selEl) { selEl.remove(); deselect() }
+  }
+
+  function clearAll() {
+    if (!label.querySelectorAll('.el').length) return
+    if (!confirm('¿Limpiar toda la etiqueta?')) return
+    label.querySelectorAll('.el').forEach(e => e.remove())
+    deselect()
+    toast('🧹 Etiqueta limpiada')
+  }
+
+  function bringFront() {
+    if (selEl) { selEl.style.zIndex = ++zTop; toast('⬆️ Traído al frente') }
+  }
+
+  function sendBack() {
+    if (selEl) { selEl.style.zIndex = Math.max(1, parseInt(selEl.style.zIndex) - 2); toast('⬇️ Enviado atrás') }
+  }
+
+  // ════════════════════════════════════════════════
+  //  Keyboard
+  // ════════════════════════════════════════════════
+  document.addEventListener('keydown', e => {
+    const active = document.activeElement
+    if (active && active.contentEditable === 'true') return
+    if (active.tagName === 'INPUT' || active.tagName === 'SELECT') return
+
+    if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected()
+    if (e.key === 'Escape') deselect()
+    if (e.key === 'ArrowLeft')  nudge(-1, 0)
+    if (e.key === 'ArrowRight') nudge( 1, 0)
+    if (e.key === 'ArrowUp')    nudge( 0,-1)
+    if (e.key === 'ArrowDown')  nudge( 0, 1)
+
+    // Ctrl+D → duplicar elemento seleccionado
+    if ((e.ctrlKey || e.metaKey) && e.key === 'd') {
+      e.preventDefault()
+      duplicateElement()
+    }
+  })
+
+  // ════════════════════════════════════════════════
+  //  Duplicate selected element
+  // ════════════════════════════════════════════════
+  function duplicateElement() {
+    if (!selEl) return
+    const ox = (parseInt(selEl.style.left) || 0) + 18
+    const oy = (parseInt(selEl.style.top)  || 0) + 18
+    if (selEl.dataset.type === 'text') {
+      const span = selEl.querySelector('.txt-el')
+      const el = addText(span.textContent || 'Texto', ox, oy, parseFloat(span.style.fontSize) || 32)
+      const newSpan = el.querySelector('.txt-el')
+      newSpan.style.fontWeight  = span.style.fontWeight
+      newSpan.style.fontStyle   = span.style.fontStyle
+      newSpan.style.fontFamily  = span.style.fontFamily
+      newSpan.style.color       = span.style.color
+      newSpan.style.textAlign   = span.style.textAlign
+      newSpan.style.whiteSpace  = span.style.whiteSpace || 'nowrap'
+    } else if (selEl.dataset.type === 'image') {
+      const img   = selEl.querySelector('img')
+      const w     = parseFloat(selEl.style.width)  || 200
+      const h     = parseFloat(selEl.style.height) || 100
+      const ratio = parseFloat(selEl.dataset.ratio) || null
+      addImage(img.src, ox, oy, w, h, ratio)
+    }
+    toast('📋 Duplicado — Ctrl+D')
+  }
+
+  function nudge(dx, dy) {
+    if (!selEl) return
+    selEl.style.left = (parseInt(selEl.style.left) || 0) + dx + 'px'
+    selEl.style.top  = (parseInt(selEl.style.top)  || 0) + dy + 'px'
+  }
+
+  // ════════════════════════════════════════════════
+  //  Clipboard paste
+  // ════════════════════════════════════════════════
+  document.addEventListener('paste', e => {
+    // Si hay un texto seleccionado editándose, dejar que el browser lo maneje
+    const active = document.activeElement
+    if (active && active.contentEditable === 'true') return
+
+    const items = e.clipboardData?.items
+    if (!items) return
+
+    // Prioridad 1: imagen
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        e.preventDefault()
+        const reader = new FileReader()
+        reader.onload = ev => {
+          const img = new Image()
+          img.onload = () => {
+            const maxW = CANVAS_W * 0.7, maxH = CANVAS_H * 0.7
+            let w = img.naturalWidth, h = img.naturalHeight
+            const r = w / h
+            if (w > maxW) { w = maxW; h = w / r }
+            if (h > maxH) { h = maxH; w = h * r }
+            addImage(ev.target.result, null, null, Math.round(w), Math.round(h), r)
+            toast('🖼️ Imagen pegada — podés imprimir directo con ⚡ o usar el diálogo del sistema')
+          }
+          img.src = ev.target.result
+        }
+        reader.readAsDataURL(item.getAsFile())
+        return
+      }
+    }
+
+    // Prioridad 2: texto plano → crear elemento de texto
+    for (const item of items) {
+      if (item.type === 'text/plain') {
+        e.preventDefault()
+        item.getAsString(txt => {
+          const clean = txt.trim().substring(0, 200)
+          if (clean) { addText(clean); toast('📝 Texto pegado') }
+        })
+        return
+      }
+    }
+  })
+
+  function pasteImageBtn() {
+    if (navigator.clipboard?.read) {
+      navigator.clipboard.read().then(items => {
+        for (const item of items) {
+          const t = item.types.find(t => t.startsWith('image/'))
+          if (t) {
+            item.getType(t).then(blob => {
+              const reader = new FileReader()
+              reader.onload = ev => addImage(ev.target.result, null, null, 200, 100)
+              reader.readAsDataURL(blob)
+            })
+            toast('🖼️ Imagen pegada')
+            return
+          }
+        }
+        toast('⚠️ No hay imagen copiada. Usá Ctrl+V.')
+      }).catch(() => toast('💡 Usá Ctrl+V para pegar una imagen'))
+    } else {
+      toast('💡 Usá Ctrl+V para pegar una imagen')
+    }
+  }
+
+  // Drag & drop file
+  label.addEventListener('dragover', e => { e.preventDefault(); label.classList.add('drag-over') })
+  label.addEventListener('dragleave', () => label.classList.remove('drag-over'))
+  label.addEventListener('drop', e => {
+    e.preventDefault()
+    label.classList.remove('drag-over')
+    const file = e.dataTransfer.files[0]
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader()
+      reader.onload = ev => addImage(ev.target.result, null, null, 200, 100)
+      reader.readAsDataURL(file)
+      toast('🖼️ Imagen cargada')
+    }
+  })
+
+  // ════════════════════════════════════════════════
+  //  Utils
+  // ════════════════════════════════════════════════
+  function rgbToHex(color) {
+    if (!color) return '#000000'
+    if (color.startsWith('#')) return color
+    const m = color.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/)
+    if (!m) return '#000000'
+    return '#' + [m[1], m[2], m[3]].map(n => parseInt(n).toString(16).padStart(2, '0')).join('')
+  }
+
+  // ════════════════════════════════════════════════
+  //  Init
+  // ════════════════════════════════════════════════
+  document.getElementById('text-tools').classList.add('disabled')
+  checkAgent()
+
+  setTimeout(() => {
+    toast('💡 Agregá texto o pegá una imagen con Ctrl+V', 4000)
+  }, 800)
+</script>
+</body>
+</html>
